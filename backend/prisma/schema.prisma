@@ -1,0 +1,206 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  company   String?
+  avatar    String?
+  role      String   @default("member") // owner, admin, member
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clients              Client[]
+  strategies           Strategy[]
+  reports              Report[]
+  assignmentsCreated   TaskAssignment[] @relation("AssignedBy")
+  assignmentsReceived  TaskAssignment[] @relation("AssignedTo")
+  notifications        Notification[]
+
+  @@map("users")
+}
+
+model Client {
+  id               String   @id @default(uuid())
+  userId           String
+  businessName     String
+  businessType     String
+  targetAudience   String
+  mainGoal         String
+  brandTone        String
+  postingFrequency String
+  platforms        String   @default("[]")
+  mainServices     String
+  competitors      String
+  website          String?
+  instagramHandle  String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  strategies       Strategy[]
+  contentPillars   ContentPillar[]
+  contentCalendars ContentCalendar[]
+  generatedPosts   GeneratedPost[]
+  deliverables     Deliverable[]
+  reports          Report[]
+  taskAssignments  TaskAssignment[]
+
+  @@map("clients")
+}
+
+model Strategy {
+  id                  String   @id @default(uuid())
+  clientId            String
+  userId              String
+  type                String   // market_research, competitor_analysis, trend_discovery, content_strategy, client_pitch
+  title               String
+  data                String   // JSON stored as text
+  status              String   @default("completed") // generating, completed, failed
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  client              Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("strategies")
+}
+
+model ContentPillar {
+  id            String   @id @default(uuid())
+  clientId      String
+  pillar        String
+  goal          String
+  contentTypes  String   @default("[]")
+  subPillars    String   @default("[]")
+  cta           String
+  emotionalTriggers String @default("[]")
+  funnelStage   String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  client        Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("content_pillars")
+}
+
+model ContentCalendar {
+  id        String   @id @default(uuid())
+  clientId  String
+  month     Int
+  year      Int
+  data      String   // JSON stored as text
+  status    String   @default("draft") // draft, review, approved
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("content_calendars")
+}
+
+model GeneratedPost {
+  id             String   @id @default(uuid())
+  clientId       String
+  calendarId     String?
+  platform       String
+  contentType    String
+  hook           String
+  caption        String
+  cta            String
+  hashtags       String   @default("[]")
+  visualDirection String?
+  status         String   @default("draft") // draft, review, approved, scheduled, published
+  scheduledDate  DateTime?
+  publishedDate  DateTime?
+  day            Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  client         Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("generated_posts")
+}
+
+model Deliverable {
+  id          String   @id @default(uuid())
+  clientId    String
+  title       String
+  description String?
+  type        String   // post, report, strategy, calendar
+  status      String   @default("draft") // draft, review, approved, scheduled, published
+  dueDate     DateTime?
+  data        String?  // JSON stored as text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("deliverables")
+}
+
+model Report {
+  id              String   @id @default(uuid())
+  clientId        String
+  userId          String
+  title           String
+  type            String   // monthly, weekly, custom
+  period          String
+  engagementData  String?  // JSON stored as text
+  growthData      String?  // JSON stored as text
+  contentData     String?  // JSON stored as text
+  aiInsights      String?  // JSON stored as text
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("reports")
+}
+
+model TaskAssignment {
+  id          String   @id @default(uuid())
+  clientId    String?
+  assignedById String
+  assignedToId String
+  title       String
+  description String?
+  type        String   // strategy, content, calendar, pitch, review, other
+  status      String   @default("pending") // pending, in_progress, completed, cancelled
+  priority    String   @default("medium") // low, medium, high, urgent
+  dueDate     DateTime?
+  completedAt DateTime?
+  data        String?  // JSON stored as text (extra metadata)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  client      Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  assignedBy  User     @relation("AssignedBy", fields: [assignedById], references: [id], onDelete: Cascade)
+  assignedTo  User     @relation("AssignedTo", fields: [assignedToId], references: [id], onDelete: Cascade)
+
+  @@map("task_assignments")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  type      String   // assignment, completion, mention, system
+  read      Boolean  @default(false)
+  link      String?  // URL to navigate to
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}

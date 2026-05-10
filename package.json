@@ -1,0 +1,20 @@
+{
+  "name": "agencypilot-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AgencyPilot AI - AI-Powered Marketing Automation Platform",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:all": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "db:setup": "cd backend && npx prisma generate && npx prisma db push",
+    "db:studio": "cd backend && npx prisma studio",
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install",
+    "start": "cd backend && npm start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
